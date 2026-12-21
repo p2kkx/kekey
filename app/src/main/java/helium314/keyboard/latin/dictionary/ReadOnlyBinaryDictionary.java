@@ -62,6 +62,16 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
     }
 
     @Override
+    public void forEachWord(final WordConsumer consumer) {
+        mLock.readLock().lock();
+        try {
+            if (mBinaryDictionary.isValidDictionary()) mBinaryDictionary.forEachWord(consumer);
+        } finally {
+            mLock.readLock().unlock();
+        }
+    }
+
+    @Override
     public boolean isInDictionary(final String word) {
         if (mLock.readLock().tryLock()) {
             try {

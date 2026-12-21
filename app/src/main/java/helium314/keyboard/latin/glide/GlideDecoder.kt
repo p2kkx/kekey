@@ -7,7 +7,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /** [frequency] is the log scaled dictionary probability, 0..255. */
-class GlideWord(val word: String, val frequency: Int)
+class GlideWord(val word: String, val frequency: Int, val offensive: Boolean = false)
 
 /** [score] is a log likelihood, higher is better. */
 class GlideMatch(val word: GlideWord, val score: Float)

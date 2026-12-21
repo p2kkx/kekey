@@ -5,6 +5,8 @@
  */
 package helium314.keyboard.latin
 
+import helium314.keyboard.latin.glide.GlideTyping
+import helium314.keyboard.latin.utils.JniUtils
 import android.Manifest
 import android.content.Context
 import android.provider.UserDictionary
@@ -93,7 +95,12 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         return locale != null && locale == dictionaryGroups[0].locale
     }
 
+    private val glide = GlideTyping()
+
     override fun onStartInput() {
+        glide.invalidateUserWords()
+        if (!JniUtils.sHaveGestureLib)
+            dictionaryGroups.forEach { group -> group.getDict(Dictionary.TYPE_MAIN)?.let { glide.preload(it) } }
     }
 
     override fun onFinishInput() {
@@ -493,13 +500,13 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         val suggestionsArray = Array<List<SuggestedWordInfo>?>(dictionaryGroups.size) { null }
         for (i in 1..dictionaryGroups.lastIndex) {
             scope.launch {
-                suggestionsArray[i] = getSuggestions(composedData, ngramContext, settingsValuesForSuggestion, sessionId,
-                    proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[i])
+                suggestionsArray[i] = getSuggestions(composedData, ngramContext, keyboard, settingsValuesForSuggestion,
+                    sessionId, proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[i])
                 waitForOtherDicts?.countDown()
             }
         }
-        suggestionsArray[0] = getSuggestions(composedData, ngramContext, settingsValuesForSuggestion, sessionId,
-            proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[0])
+        suggestionsArray[0] = getSuggestions(composedData, ngramContext, keyboard, settingsValuesForSuggestion,
+            sessionId, proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[0])
         val suggestionResults = SuggestionResults(
             SuggestedWords.MAX_SUGGESTIONS, ngramContext.isBeginningOfSentenceContext, false
         )
@@ -517,12 +524,19 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     }
 
     private fun getSuggestions(
-        composedData: ComposedData, ngramContext: NgramContext,
+        composedData: ComposedData, ngramContext: NgramContext, keyboard: Keyboard,
         settingsValuesForSuggestion: SettingsValuesForSuggestion, sessionId: Int,
         proximityInfoHandle: Long, weightOfLangModelVsSpatialModel: FloatArray, dictGroup: DictionaryGroup
     ): List<SuggestedWordInfo> {
         val suggestions = ArrayList<SuggestedWordInfo>()
         val weightForLocale = dictGroup.getWeightForLocale(dictionaryGroups, composedData.mIsBatchMode)
+        // without the closed source gesture library the native code can't decode gestures, so we do it ourselves
+        if (composedData.mIsBatchMode && !JniUtils.sHaveGestureLib) {
+            val dictionaries = GLIDE_DICTIONARY_TYPES.mapNotNull { dictGroup.getDict(it) }
+            return glide.suggest(composedData.mInputPointers, keyboard, dictionaries, weightForLocale,
+                settingsValuesForSuggestion.mBlockPotentiallyOffensive)
+                .filterNot { isBlacklisted(it.word) }
+        }
         for (dictType in DictionaryFacilitator.ALL_DICTIONARY_TYPES) {
             val dictionary = dictGroup.getDict(dictType) ?: continue
             val dictionarySuggestions = dictionary.getSuggestions(composedData, ngramContext, proximityInfoHandle,
@@ -700,6 +714,9 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 }
 
 /** A group of dictionaries that work together for a single language. */
+private val GLIDE_DICTIONARY_TYPES =
+    arrayOf(Dictionary.TYPE_MAIN, Dictionary.TYPE_USER_HISTORY, Dictionary.TYPE_USER)
+
 private class DictionaryGroup(
     val locale: Locale = Locale(""),
     private var mainDict: Dictionary? = null,

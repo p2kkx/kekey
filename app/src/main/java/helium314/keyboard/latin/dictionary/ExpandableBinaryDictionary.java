@@ -610,6 +610,17 @@ abstract public class ExpandableBinaryDictionary extends Dictionary {
         });
     }
 
+    @Override
+    public void forEachWord(final WordConsumer consumer) {
+        reloadDictionaryIfRequired();
+        mLock.readLock().lock();
+        try {
+            if (mBinaryDictionary != null) mBinaryDictionary.forEachWord(consumer);
+        } finally {
+            mLock.readLock().unlock();
+        }
+    }
+
     /**
      * Returns dictionary content required for syncing.
      */

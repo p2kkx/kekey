@@ -77,6 +77,14 @@ public abstract class Dictionary {
      * a float array that has only one element. This can be updated when a different value is used.
      * @return the list of suggestions (possibly null if none)
      */
+    public interface WordConsumer {
+        void accept(String word, int probability, boolean isPossiblyOffensive);
+    }
+
+    /** Calls the consumer for every word of the dictionary, used for glide typing. */
+    public void forEachWord(final WordConsumer consumer) {
+    }
+
     abstract public ArrayList<SuggestedWordInfo> getSuggestions(final ComposedData composedData,
             final NgramContext ngramContext, final long proximityInfoHandle,
             final SettingsValuesForSuggestion settingsValuesForSuggestion,

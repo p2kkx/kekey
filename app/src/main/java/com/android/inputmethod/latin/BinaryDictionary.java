@@ -419,6 +419,19 @@ public final class BinaryDictionary extends Dictionary {
      * Method to iterate all words in the dictionary for makedict.
      * If token is 0, this method newly starts iterating the dictionary.
      */
+    public void forEachWord(final Dictionary.WordConsumer consumer) {
+        int token = 0;
+        do {
+            final GetNextWordPropertyResult result = getNextWordProperty(token);
+            final WordProperty property = result.mWordProperty;
+            if (property == null) return;
+            if (!property.mIsNotAWord && !property.mIsBeginningOfSentence) {
+                consumer.accept(property.mWord, property.getProbability(), property.mIsPossiblyOffensive);
+            }
+            token = result.mNextToken;
+        } while (token != 0);
+    }
+
     public GetNextWordPropertyResult getNextWordProperty(final int token) {
         final int[] codePoints = new int[DICTIONARY_MAX_WORD_LENGTH];
         final boolean[] isBeginningOfSentence = new boolean[1];
