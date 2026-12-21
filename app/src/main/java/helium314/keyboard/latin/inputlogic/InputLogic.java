@@ -34,6 +34,7 @@ import helium314.keyboard.keyboard.KeyboardLayoutSet;
 import helium314.keyboard.keyboard.KeyboardSwitcher;
 import helium314.keyboard.keyboard.emoji.RecentEmojis;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
+import helium314.keyboard.latin.glide.CorrectionMemory;
 import helium314.keyboard.latin.CapsMode;
 import helium314.keyboard.latin.dictionary.Dictionary;
 import helium314.keyboard.latin.DictionaryFacilitator;
@@ -311,6 +312,9 @@ public final class InputLogic {
             else
                 BackgroundGatheringCache.INSTANCE.onPickSuggestion(suggestionInfo, mWordComposer.getTypedWord());
         }
+
+        if (mWordComposer.isBatchMode() && mayLearnCorrections(settingsValues))
+            CorrectionMemory.Companion.getInstance().replaced(mWordComposer.getTypedWord(), suggestion);
 
         Event event = Event.createSuggestionPickedEvent(suggestionInfo);
         InputTransaction inputTransaction = new InputTransaction(settingsValues, event,
@@ -1310,6 +1314,8 @@ public final class InputLogic {
                 if (!TextUtils.isEmpty(rejectedSuggestion)) {
                     unlearnWord(rejectedSuggestion, inputTransaction.getSettingsValues(), DictionaryFacilitator.UnlearnEvent.REJECTION);
                 }
+                if (!TextUtils.isEmpty(rejectedSuggestion) && mayLearnCorrections(inputTransaction.getSettingsValues()))
+                    CorrectionMemory.Companion.getInstance().rejected(rejectedSuggestion);
                 StatsUtils.onBackspaceWordDelete(rejectedSuggestion.length());
             } else {
                 if (GestureDataGatheringKt.useBackgroundGathering)
@@ -1703,8 +1709,15 @@ public final class InputLogic {
         mConnection.setSelection(replacement.startPosition, replacement.endPosition());
     }
 
+    private static boolean mayLearnCorrections(final SettingsValues settingsValues) {
+        // incognito mode includes password and no-personalized-learning fields
+        return settingsValues.mUsePersonalizedDicts && !settingsValues.mIncognitoModeEnabled;
+    }
+
     private void performAdditionToUserHistoryDictionary(final SettingsValues settingsValues,
             final String suggestion, @NonNull final NgramContext ngramContext) {
+        if (!TextUtils.isEmpty(suggestion) && mayLearnCorrections(settingsValues))
+            CorrectionMemory.Companion.getInstance().committed(suggestion);
         // For addition to user history we want suggestions (even if just for autocorrect) or a gestured word.
         // That's to avoid unintended additions in some sensitive fields, or fields that
         // expect to receive non-words.

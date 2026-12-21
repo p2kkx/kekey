@@ -5,6 +5,7 @@
  */
 package helium314.keyboard.latin
 
+import helium314.keyboard.latin.glide.CorrectionMemory
 import helium314.keyboard.latin.glide.GlideTyping
 import helium314.keyboard.latin.utils.JniUtils
 import android.Manifest
@@ -603,6 +604,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     }
 
     override fun clearUserHistoryDictionary(context: Context) {
+        CorrectionMemory.instance.clear()
         for (dictionaryGroup in dictionaryGroups) {
             dictionaryGroup.getSubDict(Dictionary.TYPE_USER_HISTORY)?.clear()
         }

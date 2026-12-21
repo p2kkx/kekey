@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 package helium314.keyboard.latin
 
+import helium314.keyboard.latin.glide.CorrectionMemory
+import java.io.File
 import android.app.Application
 import android.os.Build
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
@@ -21,6 +23,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         DebugFlags.init(this)
+        CorrectionMemory.instance = CorrectionMemory(File(filesDir, "glide_corrections.txt"))
         FoldableUtils.init(this)
         Settings.init(this)
         SubtypeSettings.init(this)

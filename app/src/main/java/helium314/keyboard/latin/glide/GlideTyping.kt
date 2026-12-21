@@ -55,7 +55,15 @@ class GlideTyping {
                 )
             }
         }
-        return results.values.toList()
+        val adjustments = CorrectionMemory.instance.adjustments(results.keys)
+        if (adjustments.isEmpty()) return results.values.toList()
+        return results.values.map { info ->
+            val adjustment = adjustments[info.mWord] ?: return@map info
+            SuggestedWordInfo(
+                info.mWord, "", (info.mScore + (adjustment * 10_000).toInt()).coerceAtLeast(1), info.mKindAndFlags,
+                info.mSourceDict, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE
+            )
+        }
     }
 
     private fun load(dictionary: Dictionary): Loaded? {
