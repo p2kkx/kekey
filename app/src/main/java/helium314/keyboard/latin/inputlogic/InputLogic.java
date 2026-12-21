@@ -1709,6 +1709,10 @@ public final class InputLogic {
         mConnection.setSelection(replacement.startPosition, replacement.endPosition());
     }
 
+    public boolean isAutoSpacePending() {
+        return SpaceState.PHANTOM == mSpaceState;
+    }
+
     private static boolean mayLearnCorrections(final SettingsValues settingsValues) {
         // incognito mode includes password and no-personalized-learning fields
         return settingsValues.mUsePersonalizedDicts && !settingsValues.mIncognitoModeEnabled;

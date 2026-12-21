@@ -10,7 +10,14 @@ import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import kotlin.math.exp
 import kotlin.math.ln
+
+// exponential, so that Suggest's "within 7% of the best score" means "about one log likelihood unit"
+internal fun glideScore(logLikelihood: Float): Int =
+    (1_000_000 * exp(logLikelihood / SCORE_SCALE.toDouble())).toInt().coerceAtLeast(1)
+
+private const val SCORE_SCALE = 14f
 
 /** Connects [GlideDecoder] with the dictionaries. Words of the read-only main dictionary are loaded once. */
 class GlideTyping {
@@ -46,7 +53,7 @@ class GlideTyping {
             for (match in matches) {
                 if (blockOffensive && match.word.offensive) continue
                 // log likelihoods are shifted to positive integers, so they stay comparable between languages
-                val score = ((100 + match.score + WEIGHT_FACTOR * ln(weight)) * 10_000).toInt().coerceAtLeast(1)
+                val score = glideScore(match.score + WEIGHT_FACTOR * ln(weight))
                 val previous = results[match.word.word]
                 if (previous != null && previous.mScore >= score) continue
                 results[match.word.word] = SuggestedWordInfo(
@@ -60,7 +67,7 @@ class GlideTyping {
         return results.values.map { info ->
             val adjustment = adjustments[info.mWord] ?: return@map info
             SuggestedWordInfo(
-                info.mWord, "", (info.mScore + (adjustment * 10_000).toInt()).coerceAtLeast(1), info.mKindAndFlags,
+                info.mWord, "", (info.mScore * exp(adjustment / SCORE_SCALE.toDouble())).toInt().coerceAtLeast(1), info.mKindAndFlags,
                 info.mSourceDict, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE
             )
         }

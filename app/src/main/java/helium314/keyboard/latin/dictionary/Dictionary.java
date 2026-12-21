@@ -78,7 +78,8 @@ public abstract class Dictionary {
      * @return the list of suggestions (possibly null if none)
      */
     public interface WordConsumer {
-        void accept(String word, int probability, boolean isPossiblyOffensive);
+        /** @return false to stop the iteration */
+        boolean accept(String word, int probability, boolean isPossiblyOffensive);
     }
 
     /** Calls the consumer for every word of the dictionary, used for glide typing. */

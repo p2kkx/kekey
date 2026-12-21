@@ -31,6 +31,7 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
     private final ReentrantReadWriteLock mLock = new ReentrantReadWriteLock();
 
     private final BinaryDictionary mBinaryDictionary;
+    private volatile boolean mClosing;
 
     public ReadOnlyBinaryDictionary(final String filename, final long offset, final long length,
             final boolean useFullEditDistance, final Locale locale, final String dictType) {
@@ -65,7 +66,10 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
     public void forEachWord(final WordConsumer consumer) {
         mLock.readLock().lock();
         try {
-            if (mBinaryDictionary.isValidDictionary()) mBinaryDictionary.forEachWord(consumer);
+            if (mBinaryDictionary.isValidDictionary()) {
+                mBinaryDictionary.forEachWord((word, probability, offensive) ->
+                        !mClosing && consumer.accept(word, probability, offensive));
+            }
         } finally {
             mLock.readLock().unlock();
         }
@@ -133,6 +137,7 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
 
     @Override
     public void close() {
+        mClosing = true; // stops a running iteration, otherwise we would block the UI thread until it's done
         mLock.writeLock().lock();
         try {
             mBinaryDictionary.close();

@@ -54,6 +54,13 @@ class CorrectionMemoryTest {
         assertEquals(0f, CorrectionMemory(file) { time }.delta("Hans"))
     }
 
+    @Test fun capitalisationDoesNotMatter() {
+        memory.replaced("Haus", "Hans")
+        val adjustments = memory.adjustments(listOf("haus", "hans"))
+        assertTrue(adjustments.getValue("hans") > 1f)
+        assertTrue(adjustments.getValue("haus") < -1f)
+    }
+
     @Test fun ignoresBrokenFiles() {
         file.writeText("garbage\nP\tonly-two\nR\tHaus\tx\ty\n")
         assertEquals(0f, CorrectionMemory(file) { time }.delta("Haus"))

@@ -425,8 +425,9 @@ public final class BinaryDictionary extends Dictionary {
             final GetNextWordPropertyResult result = getNextWordProperty(token);
             final WordProperty property = result.mWordProperty;
             if (property == null) return;
-            if (!property.mIsNotAWord && !property.mIsBeginningOfSentence) {
-                consumer.accept(property.mWord, property.getProbability(), property.mIsPossiblyOffensive);
+            if (!property.mIsNotAWord && !property.mIsBeginningOfSentence
+                    && !consumer.accept(property.mWord, property.getProbability(), property.mIsPossiblyOffensive)) {
+                return;
             }
             token = result.mNextToken;
         } while (token != 0);

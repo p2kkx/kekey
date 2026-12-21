@@ -1431,13 +1431,18 @@ public class LatinIME extends InputMethodService implements
     }
 
     private final VoiceInput mVoiceInput = new VoiceInput(this, text -> {
+        insertDictation(text);
+        return Unit.INSTANCE;
+    });
+
+    void insertDictation(final String text) {
         // separate dictated text from a preceding word
         final CharSequence before = getCurrentInputConnection() == null ? null
                 : getCurrentInputConnection().getTextBeforeCursor(1, 0);
-        final boolean needsSpace = before != null && before.length() > 0 && !Character.isWhitespace(before.charAt(0));
+        final boolean needsSpace = !mInputLogic.isAutoSpacePending()
+                && before != null && before.length() > 0 && !Character.isWhitespace(before.charAt(0));
         onTextInput(needsSpace ? " " + text : text);
-        return Unit.INSTANCE;
-    });
+    }
 
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.

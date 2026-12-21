@@ -97,11 +97,17 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     }
 
     private val glide = GlideTyping()
+    private var isUsedForInput = false // the spell checker has its own instance and doesn't need glide words
+
+    private fun preloadGlideWords() {
+        if (!isUsedForInput || JniUtils.sHaveGestureLib) return
+        dictionaryGroups.forEach { group -> group.getDict(Dictionary.TYPE_MAIN)?.let { glide.preload(it) } }
+    }
 
     override fun onStartInput() {
         glide.invalidateUserWords()
-        if (!JniUtils.sHaveGestureLib)
-            dictionaryGroups.forEach { group -> group.getDict(Dictionary.TYPE_MAIN)?.let { glide.preload(it) } }
+        isUsedForInput = true
+        preloadGlideWords()
     }
 
     override fun onFinishInput() {
@@ -258,6 +264,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
                 synchronized(this) {
                     dictGroupsWithNewMainDict.forEach { (dictGroup, mainDict) ->
                         dictGroup.setMainDict(mainDict)
+                        preloadGlideWords()
                     }
                 }
 

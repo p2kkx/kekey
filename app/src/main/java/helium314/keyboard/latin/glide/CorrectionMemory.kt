@@ -27,21 +27,25 @@ class CorrectionMemory(private val file: File?, private val now: () -> Long = Sy
     }
 
     /** The gestured [word] was deleted. */
-    @Synchronized fun rejected(word: String) {
+    @Synchronized fun rejected(typed: String) {
+        val word = typed.lowercase() // suggestions are capitalised later than we see the candidates
         add(rejections, word, 1f)
         pending = word
         save()
     }
 
     /** A word was committed, possibly the replacement for a deleted one. */
-    @Synchronized fun committed(word: String) {
+    @Synchronized fun committed(typed: String) {
+        val word = typed.lowercase()
         val wrong = pending
         pending = null
         if (wrong != null && wrong != word) replaced(wrong, word)
         else if (rejections.remove(word) != null) save() // accepted after all
     }
 
-    @Synchronized fun replaced(wrong: String, right: String) {
+    @Synchronized fun replaced(typedWrong: String, typedRight: String) {
+        val wrong = typedWrong.lowercase()
+        val right = typedRight.lowercase()
         pending = null
         if (wrong == right) return
         pairs.remove(right to wrong)
@@ -52,15 +56,15 @@ class CorrectionMemory(private val file: File?, private val now: () -> Long = Sy
     /** Log likelihood changes for [candidates] of one gesture. */
     @Synchronized fun adjustments(candidates: Collection<String>): Map<String, Float> {
         if (rejections.isEmpty() && pairs.isEmpty()) return emptyMap()
-        val words = candidates.toHashSet()
+        val words = candidates.groupBy { it.lowercase() }
         val result = HashMap<String, Float>()
-        for (word in words) rejections[word]?.let { result[word] = -REJECTION_WEIGHT * faded(it) }
+        fun shift(word: String, amount: Float) = words[word]?.forEach { result[it] = (result[it] ?: 0f) + amount }
+        for (word in words.keys) rejections[word]?.let { shift(word, -REJECTION_WEIGHT * faded(it)) }
         for ((pair, entry) in pairs) {
             val (wrong, right) = pair
             if (wrong !in words || right !in words) continue
-            val shift = PAIR_WEIGHT * faded(entry)
-            result[right] = (result[right] ?: 0f) + shift
-            result[wrong] = (result[wrong] ?: 0f) - shift
+            shift(right, PAIR_WEIGHT * faded(entry))
+            shift(wrong, -PAIR_WEIGHT * faded(entry))
         }
         return result
     }

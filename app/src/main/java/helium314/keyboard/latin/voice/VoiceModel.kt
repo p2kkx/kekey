@@ -20,7 +20,8 @@ object VoiceModel {
     private const val REQUIRED_SPACE = 900_000_000L
     val FILES = listOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
 
-    fun directory(context: Context) = File(context.filesDir, "voice_model")
+    // not backed up, and settings restore replaces filesDir
+    fun directory(context: Context) = File(context.noBackupFilesDir, "voice_model")
 
     fun isInstalled(context: Context) = directory(context).let { dir -> FILES.all { File(dir, it).isFile } }
 

@@ -81,6 +81,23 @@ class InputLogicTest {
         ShadowLog.stream = System.out
     }
 
+    @Test fun dictationAfterPickedSuggestionAddsOneSpace() {
+        reset()
+        chainInput("hel")
+        pickSuggestion("hello")
+        latinIME.insertDictation("world")
+        handleMessages()
+        assertEquals("hello world", text)
+    }
+
+    @Test fun dictationAfterTypedWordAddsSpace() {
+        reset()
+        chainInput("hello")
+        latinIME.insertDictation("world")
+        handleMessages()
+        assertEquals("hello world", text)
+    }
+
     @Test fun inputCode() {
         input('c')
         assertEquals("c", textBeforeCursor)
