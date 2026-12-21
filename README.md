@@ -6,6 +6,13 @@ A private, offline Android keyboard for German and English. Kekey is a fork of
 - No internet permission; the build fails if one gets into the manifest.
 - German QWERTZ with English as a second language by default.
 - Open source glide typing, no closed source library needed (HeliBoard's option to load one is kept).
+  It learns from swiped words you delete or replace.
+- Offline dictation in German and English.
+
+## Voice input
+
+Open the settings and choose "Voice input" (or tap the microphone key). Download the model
+(Parakeet TDT 0.6b v3, 488 MB) with your browser, then import the file there.
 
 ## Building
 
@@ -14,11 +21,11 @@ NDK 28.0.13004108.
 
 ```sh
 ./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebugNoMinify
+./gradlew :app:assembleDebug
 ```
 
-Only `arm64-v8a` is built. Five upstream tests fail without network access or by design
-(`XLinkTest`, and the two tests named `...Fails`).
+Only `arm64-v8a` is built. Four upstream tests fail without network access or by design
+(two in `XLinkTest`, and the two tests named `...Fails`).
 
 ## License
 
