@@ -54,6 +54,8 @@ class SubtypeTest {
         val prefs = latinIME.prefs()
         prefs.edit().putString(Settings.PREF_ADDITIONAL_SUBTYPES, "").apply() // clear it for convenience
 
+        SubtypeSettings.getEnabledSubtypes().toList().forEach { SubtypeSettings.removeEnabledSubtype(latinIME, it) }
+
         // edit enabled resource subtype
         val from = SubtypeSettings.getResourceSubtypesForLocale("es".constructLocale()).first()
         SubtypeSettings.addEnabledSubtype(prefs, from)

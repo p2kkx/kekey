@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationVariant
 
 plugins {
@@ -10,14 +11,15 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        // the only place defining the app id, placeholder until the final one is chosen
+        applicationId = "kekey.placeholder"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
-        versionName = "4.2"
+        versionCode = 1
+        versionName = "0.1.0"
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            abiFilters.addAll(listOf("arm64-v8a"))
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
@@ -64,9 +66,23 @@ android {
                 variant.proguardFiles.add(project.layout.buildDirectory.file(project.buildFile.parent + "/dontoptimize.pro"))
                 variant.proguardFiles.add(project.layout.buildDirectory.file(project.buildFile.parent + "/proguard-rules.pro"))
             }
+            // the app must stay offline, fail the build if any library sneaks in a network permission
+            val name = variant.name.replaceFirstChar { it.uppercase() }
+            val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+            val check = tasks.register("checkOffline$name") {
+                inputs.file(manifest)
+                doLast {
+                    val text = inputs.files.singleFile.readText()
+                    listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE").forEach {
+                        check(!text.contains(it)) { "Forbidden permission $it in merged manifest" }
+                    }
+                }
+            }
+            tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(check) }
+
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "HeliBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "Kekey_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
