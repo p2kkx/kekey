@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="voice_setup_title">Voice input</string>
+    <string name="voice_setup_explanation">Speech is recognized on this device only, Kekey has no internet access.\n\n1. Download the model (488 MB) with your browser.\n2. Import the downloaded file here. It needs about 900 MB of free storage while unpacking; you can delete the download afterwards.\n\nModel: NVIDIA Parakeet TDT 0.6b v3 (CC BY 4.0).\n\nTo dictate, tap the microphone key, speak, and tap it again.</string>
+    <string name="voice_allow_microphone">Allow microphone</string>
+    <string name="voice_download_model">Download model in browser</string>
+    <string name="voice_import_model">Import downloaded file</string>
+    <string name="voice_importing">Importing… %d%% (this takes a few minutes)</string>
+    <string name="voice_import_failed">Import failed: %s</string>
+    <string name="voice_model_missing">No model installed yet.</string>
+    <string name="voice_permission_missing">Model installed. Microphone permission is missing.</string>
+    <string name="voice_ready">Voice input is ready.</string>
+    <string name="voice_listening">Listening… tap the microphone again to stop</string>
+    <string name="voice_transcribing">Transcribing…</string>
+    <string name="voice_failed">Voice input failed</string>
+</resources>

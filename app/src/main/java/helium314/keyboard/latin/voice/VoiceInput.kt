@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.latin.voice
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.utils.Log
+import java.io.File
+import java.util.concurrent.Executors
+
+/** Offline dictation: record until the microphone key is tapped again, then transcribe. Audio stays in memory. */
+class VoiceInput(private val context: Context, private val commit: (String) -> Unit) {
+    private class Session {
+        @Volatile var stopped = false
+        @Volatile var cancelled = false
+        var recognizer: OfflineRecognizer? = null // only used on the worker thread
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+    private var session: Session? = null // only used on the main thread
+
+    fun toggle() {
+        val current = session
+        when {
+            current == null -> start()
+            !current.stopped -> current.stopped = true
+            else -> toast(R.string.voice_transcribing)
+        }
+    }
+
+    fun cancel() {
+        session?.run {
+            cancelled = true
+            stopped = true
+        }
+        session = null
+    }
+
+    @SuppressLint("MissingPermission") // checked before
+    private fun start() {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+            || !VoiceModel.isInstalled(context)
+        ) {
+            context.startActivity(Intent(context, VoiceModelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val recorder = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, SAMPLE_RATE)
+            ).also { it.startRecording() }
+        } catch (e: Exception) {
+            Log.w(TAG, "cannot record", e)
+            toast(R.string.voice_failed)
+            return
+        }
+        val newSession = Session()
+        session = newSession
+        // load the model while the user speaks
+        worker.execute { runCatching { newSession.recognizer = createRecognizer() }.onFailure { Log.e(TAG, "cannot load model", it) } }
+        Thread { record(recorder, newSession) }.start()
+        toast(R.string.voice_listening)
+    }
+
+    private fun record(recorder: AudioRecord, session: Session) {
+        val parts = ArrayList<ShortArray>()
+        var total = 0
+        try {
+            val buffer = ShortArray(SAMPLE_RATE / 10)
+            while (!session.stopped && total < MAX_SAMPLES) {
+                val read = recorder.read(buffer, 0, buffer.size)
+                if (read <= 0) break
+                parts.add(buffer.copyOf(read))
+                total += read
+            }
+        } finally {
+            recorder.release()
+        }
+        session.stopped = true
+        val samples = ShortArray(total)
+        var offset = 0
+        for (part in parts) {
+            part.copyInto(samples, offset)
+            offset += part.size
+        }
+        if (!session.cancelled) main.post { toast(R.string.voice_transcribing) }
+        worker.execute { transcribe(samples, session) }
+    }
+
+    private fun transcribe(samples: ShortArray, session: Session) {
+        var text = ""
+        var failed = false
+        try {
+            val recognizer = session.recognizer ?: throw IllegalStateException("model not loaded")
+            val pieces = ArrayList<String>()
+            for (range in audioChunks(samples, SAMPLE_RATE)) {
+                if (session.cancelled) break
+                val stream = recognizer.createStream()
+                try {
+                    stream.acceptWaveform(FloatArray(range.count()) { samples[range.first + it] / 32768f }, SAMPLE_RATE)
+                    recognizer.decode(stream)
+                    pieces.add(recognizer.getResult(stream).text.trim())
+                } finally {
+                    stream.release()
+                }
+            }
+            text = pieces.filter { it.isNotEmpty() }.joinToString(" ")
+        } catch (e: Throwable) { // also native and memory errors, the keyboard must survive
+            Log.e(TAG, "transcription failed", e)
+            failed = true
+        } finally {
+            session.recognizer?.release() // frees about 1 GB of memory
+            session.recognizer = null
+        }
+        main.post {
+            if (session.cancelled || this.session !== session) return@post
+            this.session = null
+            if (failed) toast(R.string.voice_failed)
+            else if (text.isNotEmpty()) commit(text)
+        }
+    }
+
+    private fun createRecognizer(): OfflineRecognizer {
+        val dir = VoiceModel.directory(context)
+        fun path(name: String) = File(dir, name).absolutePath
+        val model = OfflineModelConfig(
+            transducer = OfflineTransducerModelConfig(
+                encoder = path("encoder.int8.onnx"),
+                decoder = path("decoder.int8.onnx"),
+                joiner = path("joiner.int8.onnx"),
+            ),
+            tokens = path("tokens.txt"),
+            modelType = "nemo_transducer",
+            numThreads = 4,
+        )
+        return OfflineRecognizer(config = OfflineRecognizerConfig(modelConfig = model))
+    }
+
+    private fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+
+    private companion object {
+        const val TAG = "VoiceInput"
+        const val SAMPLE_RATE = 16000
+        const val MAX_SAMPLES = SAMPLE_RATE * 60 * 5
+    }
+}

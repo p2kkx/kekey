@@ -20,5 +20,12 @@ allprojects {
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
+        // sherpa-onnx publishes its Android library only as release asset, checked by verifySherpaOnnx
+        ivy {
+            url = uri("https://github.com/k2-fsa/sherpa-onnx/releases/download")
+            patternLayout { artifact("v[revision]/[artifact]-[revision].[ext]") }
+            metadataSources { artifact() }
+            content { includeGroup("com.k2fsa") }
+        }
     }
 }

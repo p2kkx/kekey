@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationVariant
 
@@ -131,6 +132,18 @@ android {
     }
 }
 
+// pins the content of the downloaded library
+val sherpaOnnx: Configuration by configurations.creating
+val verifySherpaOnnx = tasks.register("verifySherpaOnnx") {
+    inputs.files(sherpaOnnx)
+    doLast {
+        val hash = MessageDigest.getInstance("SHA-256").digest(inputs.files.singleFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(hash == "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc") { "Unexpected sherpa-onnx library: $hash" }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(verifySherpaOnnx) }
+
 dependencies {
     // androidx
     implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23
@@ -151,6 +164,11 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("sh.calvin.reorderable:reorderable:3.1.0") // for easier re-ordering
     implementation("com.github.skydoves:colorpicker-compose:1.1.3") // for user-defined colors, newer requires minSdk 23
+
+    // voice input
+    implementation("com.k2fsa:sherpa-onnx:2.0.4@aar")
+    sherpaOnnx("com.k2fsa:sherpa-onnx:2.0.4@aar")
+    implementation("org.apache.commons:commons-compress:1.28.0")
 
     // test
     testImplementation(kotlin("test"))

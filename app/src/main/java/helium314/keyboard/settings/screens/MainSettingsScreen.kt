@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.screens
 
+import android.content.Intent
+import helium314.keyboard.latin.voice.VoiceModelActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -69,6 +71,12 @@ fun MainSettingsScreen(
                     name = stringResource(R.string.settings_screen_appearance),
                     onClick = onClickAppearance,
                     icon = R.drawable.ic_settings_appearance
+                ) { NextScreenIcon() }
+                val context = LocalContext.current
+                Preference(
+                    name = stringResource(R.string.voice_setup_title),
+                    onClick = { context.startActivity(Intent(context, VoiceModelActivity::class.java)) },
+                    icon = R.drawable.sym_keyboard_voice_rounded
                 ) { NextScreenIcon() }
                 Preference(
                     name = stringResource(R.string.settings_screen_toolbar),
