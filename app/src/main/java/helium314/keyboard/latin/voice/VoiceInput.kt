@@ -42,11 +42,16 @@ class VoiceInput(
         val current = session
         when {
             current == null -> start()
-            !current.stopped -> {
-                current.stopped = true
-                showStatus(R.string.voice_status_transcribing)
-            }
+            else -> stop()
         }
+    }
+
+    /** Ends recording, what was said so far is still transcribed. */
+    fun stop() {
+        val current = session ?: return
+        if (current.stopped) return
+        current.stopped = true
+        showStatus(R.string.voice_status_transcribing)
     }
 
     fun cancel() {

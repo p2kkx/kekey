@@ -23,7 +23,11 @@ NDK 28.0.13004108.
 ```sh
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 ```
+
+The release build is signed if `~/Dokumente/android-dev-keys/kekey-release.properties` exists, with the entries
+`storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
 Only `arm64-v8a` is built. Four upstream tests fail without network access or by design
 (two in `XLinkTest`, and the two tests named `...Fails`).

@@ -1,4 +1,5 @@
 import java.security.MessageDigest
+import java.util.Properties
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationVariant
 
@@ -12,8 +13,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // the only place defining the app id, placeholder until the final one is chosen
-        applicationId = "kekey.placeholder"
+        // the only place defining the app id
+        applicationId = "com.p2kkx.kekey"
         minSdk = 21
         targetSdk = 37
         // must stay above the upstream versions, AppUpgrade migrates settings of older version codes
@@ -26,8 +27,21 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // the release key stays outside the repository, without it the release APK is unsigned
+    val releaseKey = File(System.getProperty("user.home"), "Dokumente/android-dev-keys/kekey-release.properties")
+    if (releaseKey.isFile) {
+        val properties = Properties().apply { releaseKey.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = File(properties.getProperty("storeFile"))
+            storePassword = properties.getProperty("storePassword")
+            keyAlias = properties.getProperty("keyAlias")
+            keyPassword = properties.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false

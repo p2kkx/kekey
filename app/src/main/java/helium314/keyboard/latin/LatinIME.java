@@ -817,6 +817,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onFinishInput() {
+        mVoiceInput.cancel();
         mHandler.onFinishInput();
         BackgroundGatheringCache.saveOrClear(this);
     }
@@ -1431,13 +1432,17 @@ public class LatinIME extends InputMethodService implements
     }
 
     private final VoiceInput mVoiceInput = new VoiceInput(this, status -> {
-        MainKeyboardView.setVoiceStatus(status == 0 ? null : getString(status),
+        MainKeyboardView.setVoiceStatus(status == 0 ? null : getString(status), status == R.string.voice_status_listening,
                 KeyboardSwitcher.getInstance().getMainKeyboardView());
         return Unit.INSTANCE;
     }, text -> {
         insertDictation(text);
         return Unit.INSTANCE;
     });
+
+    public void stopVoiceInput() {
+        mVoiceInput.stop();
+    }
 
     void insertDictation(final String text) {
         // separate dictated text from a preceding word

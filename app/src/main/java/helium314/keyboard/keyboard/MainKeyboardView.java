@@ -16,6 +16,7 @@ import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.graphics.Paint.Align;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
@@ -81,9 +82,13 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     private int mLanguageOnSpacebarFormatType;
     // shown on the space bar while dictating
     private static String sVoiceStatus;
+    private static boolean sVoiceRecording; // highlights the microphone key
+    private static final int VOICE_COLOR = Color.rgb(0xE5, 0x39, 0x35);
+    private final Paint mVoiceKeyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    public static void setVoiceStatus(final String status, final MainKeyboardView view) {
+    public static void setVoiceStatus(final String status, final boolean recording, final MainKeyboardView view) {
         sVoiceStatus = status;
+        sVoiceRecording = recording;
         if (view == null) return;
         view.invalidateAllKeys();
         if (status != null) view.announceForAccessibility(status);
@@ -711,6 +716,17 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     }
 
     @Override
+    protected void onDrawKeyBackground(@NonNull final Key key, @NonNull final Canvas canvas,
+            @NonNull final Drawable background) {
+        super.onDrawKeyBackground(key, canvas, background);
+        if (sVoiceRecording && key.getCode() == KeyCode.VOICE_INPUT) {
+            mVoiceKeyPaint.setColor(VOICE_COLOR);
+            canvas.drawCircle(key.getDrawWidth() / 2f, key.getHeight() / 2f,
+                    Math.min(key.getDrawWidth(), key.getHeight()) * 0.45f, mVoiceKeyPaint);
+        }
+    }
+
+    @Override
     protected void onDrawKeyTopVisuals(@NonNull final Key key, @NonNull final Canvas canvas,
             @NonNull final Paint paint, @NonNull final KeyDrawParams params) {
         if (key.altCodeWhileTyping() && key.isEnabled()) {
@@ -797,7 +813,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         }
         paint.setColor(mLanguageOnSpacebarTextColor);
         paint.setAlpha(mLanguageOnSpacebarAnimAlpha);
-        if (sVoiceStatus != null) paint.setColor(Color.rgb(0xE5, 0x39, 0x35));
+        if (sVoiceStatus != null) paint.setColor(VOICE_COLOR);
         if (!fitsTextIntoWidth(width, spaceText, paint)) {
             final float textWidth = TypefaceUtils.getStringWidth(spaceText, paint);
             paint.setTextScaleX((width - mLanguageOnSpacebarHorizontalMargin * 2) / textWidth);
