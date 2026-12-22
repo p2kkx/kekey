@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="umlaut_keys_title">German umlaut keys</string>
+    <string name="umlaut_keys_summary">Show ü, ö and ä as their own keys instead of long press only</string>
+</resources>

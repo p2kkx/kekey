@@ -7,11 +7,15 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.POPUP_KEYS_LAYOUT
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional
+import helium314.keyboard.latin.utils.UmlautKeys
+import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
+import kotlin.test.assertFalse
 import helium314.keyboard.latin.utils.prefs
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -48,6 +52,27 @@ class SubtypeTest {
         // no change, and "changed" subtype actually is resource subtype -> still expect empty list
         SubtypeUtilsAdditional.changeAdditionalSubtype(from.toSettingsSubtype(), from.toSettingsSubtype(), latinIME)
         assertEquals(emptyList(), SubtypeSettings.getAdditionalSubtypes().map { it.toSettingsSubtype() })
+    }
+
+    @Test fun umlautKeysCanBeSwitchedOnAndOff() {
+        val prefs = latinIME.prefs()
+        fun selected() = SubtypeSettings.getSelectedSubtype(prefs).toSettingsSubtype()
+        // earlier tests leave subtypes behind
+        prefs.edit().remove(Settings.PREF_ENABLED_SUBTYPES).remove(Settings.PREF_SELECTED_SUBTYPE)
+            .remove(Settings.PREF_ADDITIONAL_SUBTYPES).commit()
+        SubtypeSettings.reloadEnabledSubtypes(latinIME)
+        val initial = selected()
+        assertEquals(Defaults.PREF_SELECTED_SUBTYPE.toSettingsSubtype(), initial)
+        assertFalse(UmlautKeys.isEnabled(latinIME))
+
+        UmlautKeys.set(latinIME, true)
+        assertTrue(UmlautKeys.isEnabled(latinIME))
+        assertEquals("qwertz+", selected().mainLayoutName())
+        assertEquals("en-US", selected().getExtraValueOf(ExtraValue.SECONDARY_LOCALES))
+
+        UmlautKeys.set(latinIME, false)
+        assertFalse(UmlautKeys.isEnabled(latinIME))
+        assertEquals(initial, selected())
     }
 
     @Test fun subtypeStaysEnabledOnEdits() {

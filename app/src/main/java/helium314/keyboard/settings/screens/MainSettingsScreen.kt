@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.screens
 
+import helium314.keyboard.latin.utils.UmlautKeys
+import helium314.keyboard.keyboard.KeyboardSwitcher
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Switch
 import android.content.Intent
 import helium314.keyboard.latin.voice.VoiceModelActivity
 import androidx.compose.foundation.layout.Column
@@ -78,6 +85,18 @@ fun MainSettingsScreen(
                     onClick = { context.startActivity(Intent(context, VoiceModelActivity::class.java)) },
                     icon = R.drawable.sym_keyboard_voice_rounded
                 ) { NextScreenIcon() }
+                var umlautKeys by remember { mutableStateOf(UmlautKeys.isEnabled(context)) }
+                fun setUmlautKeys(enabled: Boolean) {
+                    UmlautKeys.set(context, enabled)
+                    KeyboardSwitcher.getInstance().setThemeNeedsReload()
+                    umlautKeys = enabled
+                }
+                Preference(
+                    name = stringResource(R.string.umlaut_keys_title),
+                    description = stringResource(R.string.umlaut_keys_summary),
+                    onClick = { setUmlautKeys(!umlautKeys) },
+                    icon = R.drawable.ic_settings_languages
+                ) { Switch(checked = umlautKeys, onCheckedChange = { setUmlautKeys(it) }) }
                 Preference(
                     name = stringResource(R.string.settings_screen_toolbar),
                     onClick = onClickToolbar,
