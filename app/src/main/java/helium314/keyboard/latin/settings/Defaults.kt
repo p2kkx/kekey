@@ -82,7 +82,7 @@ object Defaults {
     const val PREF_SHOW_DPAD_KEY = true
     const val PREF_VARIABLE_TOOLBAR_DIRECTION = true
     // extra values must stay sorted, see SettingsSubtype
-    private const val GERMAN_ENGLISH_SUBTYPE = "de-DE${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwertz+," +
+    private const val GERMAN_ENGLISH_SUBTYPE = "de-DE${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwertz," +
             "${ExtraValue.SECONDARY_LOCALES}=en-US,SupportTouchPositionCorrection"
     const val PREF_ADDITIONAL_SUBTYPES = "de${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwerty${Separators.SETS}" +
             "fr${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwertz${Separators.SETS}" +

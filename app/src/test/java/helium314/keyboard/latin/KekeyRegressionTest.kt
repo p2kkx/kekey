@@ -2,12 +2,15 @@
 package helium314.keyboard.latin
 
 import helium314.keyboard.latin.glide.glideScore
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.voice.VoiceModel
 import helium314.keyboard.settings.preferences.backupFilePatterns
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -27,6 +30,12 @@ class KekeyRegressionTest {
     @Test fun voiceModelIsNotInTheBackedUpFiles() {
         val context = RuntimeEnvironment.getApplication()
         assertTrue(VoiceModel.directory(context).path.startsWith(context.noBackupFilesDir.path))
+    }
+
+    @Test fun germanDefaultIsPlainQwertzWithoutUmlautKeys() {
+        val subtype = Defaults.PREF_SELECTED_SUBTYPE.toSettingsSubtype()
+        assertEquals("qwertz", subtype.mainLayoutName())
+        assertEquals(Defaults.PREF_SELECTED_SUBTYPE, Defaults.PREF_ENABLED_SUBTYPES)
     }
 
     @Test fun learnedCorrectionsArePartOfSettingsBackups() =

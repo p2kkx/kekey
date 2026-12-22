@@ -4,7 +4,7 @@ A private, offline Android keyboard for German and English. Kekey is a fork of
 [HeliBoard](https://github.com/HeliBorg/HeliBoard) (based on AOSP / OpenBoard).
 
 - No internet permission; the build fails if one gets into the manifest.
-- German QWERTZ with English as a second language by default.
+- German QWERTZ without umlaut keys (long press a, o, u, s), English as a second language. Swiping "uber" gives "über".
 - Open source glide typing, no closed source library needed (HeliBoard's option to load one is kept).
   It learns from swiped words you delete or replace.
 - Offline dictation in German and English.

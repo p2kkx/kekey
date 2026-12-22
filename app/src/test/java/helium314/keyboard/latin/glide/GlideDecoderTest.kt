@@ -27,6 +27,16 @@ class GlideDecoderTest {
         }
     }
 
+    @Test fun umlautsAndSharpSAreSwipedViaTheirBaseKeys() {
+        val plain = GlideLayout(keys.filterKeys { it !in "äöü" }, keyWidth)
+        val words = listOf("schön", "über", "Mädchen", "Straße", "groß").map { GlideWord(it, 100) }
+        val decoder = GlideDecoder(plain, words)
+        listOf("schon", "uber", "Madchen", "Strase", "gros").forEachIndexed { i, traced ->
+            val (x, y) = swipe(traced, Random(1), 0f)
+            assertEquals(words[i].word, decoder.decode(x, y, x.size, 3).first().word.word)
+        }
+    }
+
     @Test fun ignoresTapsAndUnmappableWords() {
         val decoder = GlideDecoder(layout, listOf(GlideWord("привет", 100), GlideWord("aa", 100), GlideWord("123", 100)))
         assertTrue(decoder.decode(intArrayOf(50, 60), intArrayOf(225, 225), 2, 3).isEmpty())
