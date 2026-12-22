@@ -50,7 +50,7 @@ class SpeechSegmenter(private val sampleRate: Int) {
 
     private companion object {
         const val MAX_SECONDS = 30
-        const val MIN_LEVEL = 150 // mean amplitude of 16 bit samples below this is silence
-        const val SPEECH_LEVEL = 300
+        const val MIN_LEVEL = 60 // mean amplitude of 16 bit samples below this is silence
+        const val SPEECH_LEVEL = 100 // measured: speech often only 100 to 300, pauses 10 to 60
     }
 }

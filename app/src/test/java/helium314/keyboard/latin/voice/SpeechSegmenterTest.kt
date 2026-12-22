@@ -34,4 +34,14 @@ class SpeechSegmenterTest {
         assertTrue(segments.all { it.size <= 30 * rate })
         assertEquals(70 * rate, segments.sumOf { it.size } + segmenter.finish()!!.size)
     }
+
+    // levels measured on a Fairphone 6, one value per 100 ms: quiet speech after a louder sentence
+    @Test fun quietSpeechAfterALoudSentenceIsKept() {
+        feed(2.0, 800)
+        feed(1.0, 20)
+        val quiet = listOf(22, 16, 26, 39, 26, 40, 44, 183, 43, 297, 259, 258, 231, 83, 102, 78, 81, 116, 193, 102,
+            110, 190, 153, 71, 16, 17, 11, 10, 16, 15, 20, 12, 15, 11, 8, 12)
+        val segment = quiet.mapNotNull { level -> segmenter.add(ShortArray(rate / 10) { level.toShort() }) }.single()
+        assertTrue(segment.size >= 1700) // the whole utterance from the first word on
+    }
 }
