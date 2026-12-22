@@ -1430,7 +1430,11 @@ public class LatinIME extends InputMethodService implements
         mKeyboardActionListener.onCodeInput(codePoint, x, y, isKeyRepeat);
     }
 
-    private final VoiceInput mVoiceInput = new VoiceInput(this, text -> {
+    private final VoiceInput mVoiceInput = new VoiceInput(this, status -> {
+        MainKeyboardView.setVoiceStatus(status == 0 ? null : getString(status),
+                KeyboardSwitcher.getInstance().getMainKeyboardView());
+        return Unit.INSTANCE;
+    }, text -> {
         insertDictation(text);
         return Unit.INSTANCE;
     });
@@ -1448,7 +1452,8 @@ public class LatinIME extends InputMethodService implements
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {
         if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
-            mVoiceInput.toggle();
+            // no dictation into password fields
+            if (!mSettings.getCurrent().mInputAttributes.mIsPasswordField) mVoiceInput.toggle();
         }
         final InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event,

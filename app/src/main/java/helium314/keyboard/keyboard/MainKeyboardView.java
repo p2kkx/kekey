@@ -30,7 +30,6 @@ import androidx.annotation.Nullable;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.accessibility.MainKeyboardAccessibilityDelegate;
-import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.keyboard.internal.DrawingPreviewPlacerView;
 import helium314.keyboard.keyboard.internal.DrawingProxy;
 import helium314.keyboard.keyboard.internal.GestureFloatingTextDrawingPreview;
@@ -62,6 +61,7 @@ import helium314.keyboard.latin.utils.TypefaceUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
@@ -79,6 +79,15 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     private final int mLanguageOnSpacebarFinalAlpha;
     private final ObjectAnimator mLanguageOnSpacebarFadeoutAnimator;
     private int mLanguageOnSpacebarFormatType;
+    // shown on the space bar while dictating
+    private static String sVoiceStatus;
+
+    public static void setVoiceStatus(final String status, final MainKeyboardView view) {
+        sVoiceStatus = status;
+        if (view == null) return;
+        view.invalidateAllKeys();
+        if (status != null) view.announceForAccessibility(status);
+    }
     private boolean mHasMultipleEnabledIMEsOrSubtypes;
     private int mLanguageOnSpacebarAnimAlpha = Constants.Color.ALPHA_OPAQUE;
     private final float mLanguageOnSpacebarTextRatio;
@@ -711,7 +720,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         final int code = key.getCode();
         if (code == Constants.CODE_SPACE) {
             // If input language are explicitly selected.
-            if (mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE) {
+            if (sVoiceStatus != null || mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE) {
                 drawLanguageOnSpacebar(key, canvas, paint);
             }
             // Whether space key needs to show the "..." popup hint for special purposes
@@ -740,67 +749,18 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         return TypefaceUtils.getStringWidth(text, paint) < maxTextWidth;
     }
 
-    // Layout language name on spacebar.
+    // Short codes of the typing languages, like "DE, US".
     private String layoutLanguageOnSpacebar(final Paint paint,
             final RichInputMethodSubtype subtype, final int width) {
-        // Choose appropriate language name to fit into the width.
-
-        final List<Locale> secondaryLocales = Settings.getValues().mSecondaryLocales;
-        // avoid showing same language twice
-        final List<Locale> secondaryLocalesToUse = withoutDuplicateLanguages(secondaryLocales, subtype.getLocale().getLanguage());
-        if (!secondaryLocalesToUse.isEmpty()) {
-            StringBuilder sb = new StringBuilder(subtype.getMiddleDisplayName());
-            final Locale displayLocale = ConfigurationCompatKt.locale(getResources().getConfiguration());
-            for (Locale locale : secondaryLocales) {
-                sb.append(" - ");
-                sb.append(locale.getDisplayLanguage(displayLocale));
-            }
-            final String full = sb.toString();
-            if (fitsTextIntoWidth(width, full, paint)) {
-                return full;
-            }
-            sb.setLength(0);
-            sb.append(subtype.getLocale().getLanguage().toUpperCase(displayLocale));
-            for (Locale locale : secondaryLocales) {
-                sb.append(" - ");
-                sb.append(locale.getLanguage().toUpperCase(displayLocale));
-            }
-            final String middle = sb.toString();
-            if (fitsTextIntoWidth(width, middle, paint)) {
-                return middle;
-            }
-        }
-
-        if (mLanguageOnSpacebarFormatType == LanguageOnSpacebarUtils.FORMAT_TYPE_FULL_LOCALE) {
-            final String fullText = subtype.getFullDisplayName();
-            if (fitsTextIntoWidth(width, fullText, paint)) {
-                return fullText;
-            }
-        }
-
-        final String middleText = subtype.getMiddleDisplayName();
-        if (fitsTextIntoWidth(width, middleText, paint)) {
-            return middleText;
-        }
-
-        return "";
+        final LinkedHashSet<String> codes = new LinkedHashSet<>();
+        codes.add(shortCode(subtype.getLocale()));
+        for (Locale locale : Settings.getValues().mSecondaryLocales) codes.add(shortCode(locale));
+        final String text = String.join(", ", codes);
+        return fitsTextIntoWidth(width, text, paint) ? text : "";
     }
 
-    private List<Locale> withoutDuplicateLanguages(List<Locale> locales, String mainLanguage) {
-        ArrayList<String> languages = new ArrayList<String>() {{ add(mainLanguage); }};
-        ArrayList<Locale> newLocales = new ArrayList<>();
-        for (Locale locale : locales) {
-            boolean keep = true;
-            for (String language : languages) {
-                if (locale.getLanguage().equals(language))
-                    keep = false;
-            }
-            if (!keep)
-                continue;
-            languages.add(locale.getLanguage());
-            newLocales.add(locale);
-        }
-        return newLocales;
+    private static String shortCode(final Locale locale) {
+        return locale.getCountry().isEmpty() ? locale.getLanguage().toUpperCase(Locale.ROOT) : locale.getCountry();
     }
 
     private void drawLanguageOnSpacebar(final Key key, final Canvas canvas, final Paint paint) {
@@ -814,7 +774,9 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         paint.setTextSize(mLanguageOnSpacebarTextSize);
         final String customText = Settings.getValues().mSpaceBarText;
         final String spaceText;
-        if (!customText.isEmpty()) {
+        if (sVoiceStatus != null) {
+            spaceText = sVoiceStatus;
+        } else if (!customText.isEmpty()) {
             spaceText = customText;
         } else if (DebugFlags.DEBUG_ENABLED) {
             final String l = KeyboardSwitcher.getInstance().getLocaleAndConfidenceInfo();
@@ -835,6 +797,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         }
         paint.setColor(mLanguageOnSpacebarTextColor);
         paint.setAlpha(mLanguageOnSpacebarAnimAlpha);
+        if (sVoiceStatus != null) paint.setColor(Color.rgb(0xE5, 0x39, 0x35));
         if (!fitsTextIntoWidth(width, spaceText, paint)) {
             final float textWidth = TypefaceUtils.getStringWidth(spaceText, paint);
             paint.setTextScaleX((width - mLanguageOnSpacebarHorizontalMargin * 2) / textWidth);

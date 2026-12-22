@@ -22,11 +22,16 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /** Offline dictation: record until the microphone key is tapped again, then transcribe. Audio stays in memory. */
-class VoiceInput(private val context: Context, private val commit: (String) -> Unit) {
+class VoiceInput(
+    private val context: Context,
+    private val showStatus: (Int) -> Unit, // string resource, 0 to hide
+    private val commit: (String) -> Unit,
+) {
     private class Session {
         @Volatile var stopped = false
         @Volatile var cancelled = false
         var recognizer: OfflineRecognizer? = null // only used on the worker thread
+        var failed = false // only used on the worker thread
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -37,8 +42,10 @@ class VoiceInput(private val context: Context, private val commit: (String) -> U
         val current = session
         when {
             current == null -> start()
-            !current.stopped -> current.stopped = true
-            else -> toast(R.string.voice_transcribing)
+            !current.stopped -> {
+                current.stopped = true
+                showStatus(R.string.voice_status_transcribing)
+            }
         }
     }
 
@@ -48,6 +55,7 @@ class VoiceInput(private val context: Context, private val commit: (String) -> U
             stopped = true
         }
         session = null
+        showStatus(0)
     }
 
     @SuppressLint("MissingPermission") // checked before
@@ -74,64 +82,60 @@ class VoiceInput(private val context: Context, private val commit: (String) -> U
         // load the model while the user speaks
         worker.execute { runCatching { newSession.recognizer = createRecognizer() }.onFailure { Log.e(TAG, "cannot load model", it) } }
         Thread { record(recorder, newSession) }.start()
-        toast(R.string.voice_listening)
+        showStatus(R.string.voice_status_listening)
     }
 
     private fun record(recorder: AudioRecord, session: Session) {
-        val parts = ArrayList<ShortArray>()
+        val segmenter = SpeechSegmenter(SAMPLE_RATE)
         var total = 0
         try {
             val buffer = ShortArray(SAMPLE_RATE / 10)
             while (!session.stopped && total < MAX_SAMPLES) {
                 val read = recorder.read(buffer, 0, buffer.size)
                 if (read <= 0) break
-                parts.add(buffer.copyOf(read))
                 total += read
+                segmenter.add(buffer.copyOf(read))?.let { worker.execute { transcribe(it, session) } }
             }
         } finally {
             recorder.release()
         }
         session.stopped = true
-        val samples = ShortArray(total)
-        var offset = 0
-        for (part in parts) {
-            part.copyInto(samples, offset)
-            offset += part.size
-        }
-        if (!session.cancelled) main.post { toast(R.string.voice_transcribing) }
-        worker.execute { transcribe(samples, session) }
+        val rest = segmenter.finish()
+        if (!session.cancelled) main.post { if (this.session === session) showStatus(R.string.voice_status_transcribing) }
+        if (rest != null) worker.execute { transcribe(rest, session) }
+        worker.execute { finish(session, total == 0) }
     }
 
     private fun transcribe(samples: ShortArray, session: Session) {
-        var text = ""
-        var failed = false
+        if (session.cancelled || session.failed) return
         try {
             val recognizer = session.recognizer ?: throw IllegalStateException("model not loaded")
-            val pieces = ArrayList<String>()
-            for (range in audioChunks(samples, SAMPLE_RATE)) {
-                if (session.cancelled) break
-                val stream = recognizer.createStream()
-                try {
-                    stream.acceptWaveform(FloatArray(range.count()) { samples[range.first + it] / 32768f }, SAMPLE_RATE)
-                    recognizer.decode(stream)
-                    pieces.add(recognizer.getResult(stream).text.trim())
-                } finally {
-                    stream.release()
-                }
+            val stream = recognizer.createStream()
+            val text = try {
+                stream.acceptWaveform(FloatArray(samples.size) { samples[it] / 32768f }, SAMPLE_RATE)
+                recognizer.decode(stream)
+                recognizer.getResult(stream).text.trim()
+            } finally {
+                stream.release()
             }
-            text = pieces.filter { it.isNotEmpty() }.joinToString(" ")
+            if (text.isNotEmpty()) main.post {
+                if (!session.cancelled && this.session === session) commit(text)
+            }
         } catch (e: Throwable) { // also native and memory errors, the keyboard must survive
             Log.e(TAG, "transcription failed", e)
-            failed = true
-        } finally {
-            session.recognizer?.release() // frees about 1 GB of memory
-            session.recognizer = null
+            session.failed = true
         }
+    }
+
+    private fun finish(session: Session, noAudio: Boolean) {
+        session.recognizer?.release() // frees about 1 GB of memory
+        session.recognizer = null
+        val failed = session.failed || noAudio
         main.post {
             if (session.cancelled || this.session !== session) return@post
             this.session = null
+            showStatus(0)
             if (failed) toast(R.string.voice_failed)
-            else if (text.isNotEmpty()) commit(text)
         }
     }
 
