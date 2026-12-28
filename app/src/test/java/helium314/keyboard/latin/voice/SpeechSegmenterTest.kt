@@ -28,6 +28,15 @@ class SpeechSegmenterTest {
         assertNull(segmenter.finish())
     }
 
+    @Test fun sensitivityDecidesWhetherVeryQuietSpeechIsKept() {
+        fun hears(sensitivity: Int, level: Int) = SpeechSegmenter(rate, sensitivity)
+            .apply { repeat(10) { add(ShortArray(rate / 10) { level.toShort() }) } }.finish() != null
+        assertTrue(hears(10, 50))
+        assertTrue(!hears(5, 50))
+        assertTrue(hears(5, 150))
+        assertTrue(!hears(0, 150))
+    }
+
     @Test fun speechWithoutPausesIsCutBeforeItGetsTooLong() {
         val segments = feed(70.0, 3000)
         assertEquals(2, segments.size)

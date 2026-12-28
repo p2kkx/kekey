@@ -11,6 +11,8 @@
     <string name="voice_model_missing">No model installed yet.</string>
     <string name="voice_permission_missing">Model installed. Microphone permission is missing.</string>
     <string name="voice_ready">Voice input is ready.</string>
+    <string name="voice_sensitivity">Sensitivity: %1$d of %2$d</string>
+    <string name="voice_sensitivity_explanation">Higher if quiet speech is missed. Lower if background noise is turned into words or text only appears late.</string>
     <string name="voice_status_listening">● Listening…</string>
     <string name="voice_status_transcribing">Transcribing…</string>
     <string name="voice_failed">Voice input failed</string>

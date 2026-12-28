@@ -17,7 +17,10 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.prefs
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -91,7 +94,9 @@ class VoiceInput(
     }
 
     private fun record(recorder: AudioRecord, session: Session) {
-        val segmenter = SpeechSegmenter(SAMPLE_RATE)
+        val segmenter = SpeechSegmenter(
+            SAMPLE_RATE, context.prefs().getInt(Settings.PREF_VOICE_SENSITIVITY, Defaults.PREF_VOICE_SENSITIVITY)
+        )
         var total = 0
         try {
             val buffer = ShortArray(SAMPLE_RATE / 10)

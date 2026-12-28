@@ -14,9 +14,14 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.edit
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.prefs
 
 /** Sets up dictation: microphone permission and model file. The download happens in the browser. */
 class VoiceModelActivity : Activity() {
@@ -61,6 +66,27 @@ class VoiceModelActivity : Activity() {
         importButton = button(R.string.voice_import_model) {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 2)
         }
+        val sensitivityLabel = TextView(this).apply { setPadding(0, padding, 0, 0) }
+        fun showSensitivity(value: Int) {
+            sensitivityLabel.text = getString(R.string.voice_sensitivity, value, SpeechSegmenter.MAX_SENSITIVITY)
+        }
+        layout.addView(sensitivityLabel)
+        layout.addView(SeekBar(this).apply {
+            id = View.generateViewId()
+            sensitivityLabel.labelFor = id
+            max = SpeechSegmenter.MAX_SENSITIVITY
+            progress = prefs().getInt(Settings.PREF_VOICE_SENSITIVITY, Defaults.PREF_VOICE_SENSITIVITY)
+            showSensitivity(progress)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, value: Int, fromUser: Boolean) {
+                    showSensitivity(value)
+                    if (fromUser) prefs().edit { putInt(Settings.PREF_VOICE_SENSITIVITY, value) }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+            })
+        })
+        layout.addView(TextView(this).apply { setText(R.string.voice_sensitivity_explanation) })
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(layout)
