@@ -18,7 +18,7 @@ android {
         minSdk = 21
         targetSdk = 37
         // must stay above the upstream versions, AppUpgrade migrates settings of older version codes
-        versionCode = 4202
+        versionCode = 4203
         versionName = "0.1.0"
         ndk {
             abiFilters.clear()

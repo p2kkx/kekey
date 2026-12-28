@@ -374,6 +374,15 @@ public final class BinaryDictionary extends Dictionary {
                 isBeginningOfSentenceArray, wordCodePoints);
     }
 
+    @Override
+    public int getFrequencyInContext(final NgramContext ngramContext, final String word) {
+        // user history only matches if all previous words match, so also try with fewer
+        int frequency = NOT_A_PROBABILITY;
+        for (int count = ngramContext.getPrevWordCount(); count > 0; count--)
+            frequency = Math.max(frequency, getNgramProbability(ngramContext.limitedTo(count), word));
+        return frequency;
+    }
+
     public WordProperty getWordProperty(final String word, final boolean isBeginningOfSentence) {
         if (word == null) {
             return null;

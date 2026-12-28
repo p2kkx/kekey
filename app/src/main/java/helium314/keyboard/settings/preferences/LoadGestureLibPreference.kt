@@ -2,8 +2,10 @@
 package helium314.keyboard.settings.preferences
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +28,29 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import helium314.keyboard.latin.utils.IntentUtils
+
+// Google's library for AOSP keyboards, has the checksum JniUtils expects for arm64 (the only ABI we build)
+private const val GESTURE_LIB_URL = "https://github.com/erkserkserks/openboard/raw/" +
+        "46fdf2b550035ca69299ce312fa158e7ade36967/app/src/main/jniLibs/arm64-v8a/libjni_latinimegoogle.so"
+
+/** The download happens in the browser, we have no internet permission. */
+@Composable
+fun DownloadGestureLibPreference(setting: Setting) {
+    val ctx = LocalContext.current
+    Preference(
+        name = setting.title,
+        description = setting.description,
+        onClick = {
+            try {
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, GESTURE_LIB_URL.toUri()))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(ctx, GESTURE_LIB_URL, Toast.LENGTH_LONG).show()
+            }
+        }
+    )
+}
 
 @SuppressLint("ApplySharedPref")
 @Composable
@@ -73,6 +97,9 @@ fun LoadGestureLibPreference(setting: Setting) {
     }
     Preference(
         name = setting.title,
+        description = stringResource(
+            if (JniUtils.sHaveGestureLib) R.string.gesture_library_active else R.string.gesture_library_missing
+        ),
         onClick = { showDialog = true }
     )
     if (showDialog) {

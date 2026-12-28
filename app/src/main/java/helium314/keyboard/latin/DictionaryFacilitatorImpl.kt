@@ -541,7 +541,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         // without the closed source gesture library the native code can't decode gestures, so we do it ourselves
         if (composedData.mIsBatchMode && !JniUtils.sHaveGestureLib) {
             val dictionaries = GLIDE_DICTIONARY_TYPES.mapNotNull { dictGroup.getDict(it) }
-            return glide.suggest(composedData.mInputPointers, keyboard, dictionaries, weightForLocale,
+            return glide.suggest(composedData.mInputPointers, keyboard, dictionaries, ngramContext, weightForLocale,
                 settingsValuesForSuggestion.mBlockPotentiallyOffensive)
                 .filterNot { isBlacklisted(it.word) }
         }

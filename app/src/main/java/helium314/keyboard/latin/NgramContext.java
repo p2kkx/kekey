@@ -120,6 +120,11 @@ public class NgramContext {
         return false;
     }
 
+    /** The same context with only the last count words, count must not be larger than getPrevWordCount. */
+    public NgramContext limitedTo(final int count) {
+        return new NgramContext(mMaxPrevWordCount, Arrays.copyOf(mPrevWordsInfo, count));
+    }
+
     /**
      * Create next prevWordsInfo using current prevWordsInfo.
      */

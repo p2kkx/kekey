@@ -248,6 +248,13 @@
     <string name="secondary_locale">Multilingual typing</string>
     <!-- Clarification which locales are available for multilingual typing -->
     <string name="locales_with_dict">Languages with dictionaries</string>
+    <!-- Preferences item for downloading the gesture typing library -->
+    <string name="download_gesture_library">Download gesture typing library in browser</string>
+    <!-- Description for "download_gesture_library" option -->
+    <string name="download_gesture_library_summary">Closed source library by Google (1 MB). Load the downloaded file below.</string>
+    <!-- Status of the gesture typing library -->
+    <string name="gesture_library_active">Library is active</string>
+    <string name="gesture_library_missing">Not loaded, the open source decoder is used</string>
     <!-- Preferences item for loading an external gesture typing library -->
     <string name="load_gesture_library">Load gesture typing library</string>
     <!-- Description for "load_gesture_library" option -->

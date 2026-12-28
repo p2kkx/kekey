@@ -86,6 +86,14 @@ public final class DictionaryCollection extends Dictionary {
     }
 
     @Override
+    public int getFrequencyInContext(final NgramContext ngramContext, final String word) {
+        int maxFreq = NOT_A_PROBABILITY;
+        for (final Dictionary dict : mDictionaries)
+            maxFreq = Math.max(maxFreq, dict.getFrequencyInContext(ngramContext, word));
+        return maxFreq;
+    }
+
+    @Override
     public int getMaxFrequencyOfExactMatches(final String word) {
         int maxFreq = -1;
         for (int i = mDictionaries.size() - 1; i >= 0; --i) {

@@ -2,6 +2,7 @@
 package helium314.keyboard.latin.glide
 
 import helium314.keyboard.keyboard.Keyboard
+import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
 import helium314.keyboard.latin.common.InputPointers
 import helium314.keyboard.latin.dictionary.Dictionary
@@ -34,13 +35,14 @@ class GlideTyping {
     fun invalidateUserWords() = userWords.clear()
 
     fun suggest(
-        pointers: InputPointers, keyboard: Keyboard, dictionaries: List<Dictionary>,
+        pointers: InputPointers, keyboard: Keyboard, dictionaries: List<Dictionary>, ngramContext: NgramContext,
         weight: Float, blockOffensive: Boolean
     ): List<SuggestedWordInfo> {
         val keys = keyboard.sortedKeys.filter { Character.isLetter(it.code) }
         if (keys.isEmpty()) return emptyList()
         val signature = keys.joinToString { "${Character.toLowerCase(it.code)}:${it.x},${it.y}" }
         val results = HashMap<String, SuggestedWordInfo>()
+        val frequencyInContext = { word: String -> dictionaries.maxOf { it.getFrequencyInContext(ngramContext, word) } }
         for (dictionary in dictionaries) {
             val loaded = load(dictionary) ?: continue
             val decoder = loaded.decoders.getOrPut(signature) {
@@ -49,7 +51,9 @@ class GlideTyping {
                 }
                 GlideDecoder(GlideLayout(centers, keyboard.mMostCommonKeyWidth.toFloat()), loaded.words)
             }
-            val matches = decoder.decode(pointers.xCoordinates, pointers.yCoordinates, pointers.pointerSize, MAX_RESULTS)
+            val matches = decoder.decode(
+                pointers.xCoordinates, pointers.yCoordinates, pointers.times, pointers.pointerSize, MAX_RESULTS, frequencyInContext
+            )
             for (match in matches) {
                 if (blockOffensive && match.word.offensive) continue
                 // log likelihoods are shifted to positive integers, so they stay comparable between languages

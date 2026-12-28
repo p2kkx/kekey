@@ -116,6 +116,14 @@ public abstract class Dictionary {
     }
 
     /**
+     * Get the frequency of the word after the previous words in ngramContext.
+     * @return NOT_A_PROBABILITY if the dictionary doesn't know this combination of words
+     */
+    public int getFrequencyInContext(final NgramContext ngramContext, final String word) {
+        return NOT_A_PROBABILITY;
+    }
+
+    /**
      * Get the maximum frequency of the word.
      * @param word the word to get the maximum frequency of.
      */

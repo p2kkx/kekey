@@ -23,7 +23,7 @@ class GlideDecoderTest {
         val decoder = GlideDecoder(layout, words)
         words.forEach { word ->
             val (x, y) = swipe(word.word, Random(1), 0f)
-            assertEquals(word.word, decoder.decode(x, y, x.size, 3).first().word.word)
+            assertEquals(word.word, decoder.decode(x, y, IntArray(x.size), x.size, 3).first().word.word)
         }
     }
 
@@ -33,14 +33,37 @@ class GlideDecoderTest {
         val decoder = GlideDecoder(plain, words)
         listOf("schon", "uber", "Madchen", "Strase", "gros").forEachIndexed { i, traced ->
             val (x, y) = swipe(traced, Random(1), 0f)
-            assertEquals(words[i].word, decoder.decode(x, y, x.size, 3).first().word.word)
+            assertEquals(words[i].word, decoder.decode(x, y, IntArray(x.size), x.size, 3).first().word.word)
         }
     }
 
     @Test fun ignoresTapsAndUnmappableWords() {
         val decoder = GlideDecoder(layout, listOf(GlideWord("привет", 100), GlideWord("aa", 100), GlideWord("123", 100)))
-        assertTrue(decoder.decode(intArrayOf(50, 60), intArrayOf(225, 225), 2, 3).isEmpty())
-        assertTrue(decoder.decode(intArrayOf(), intArrayOf(), 0, 3).isEmpty())
+        assertTrue(decoder.decode(intArrayOf(50, 60), intArrayOf(225, 225), intArrayOf(0, 20), 2, 3).isEmpty())
+        assertTrue(decoder.decode(intArrayOf(), intArrayOf(), intArrayOf(), 0, 3).isEmpty())
+    }
+
+    private fun best(words: List<GlideWord>, points: List<Triple<Int, Int, Int>>, context: (String) -> Int = { -1 }) =
+        GlideDecoder(layout, words).decode(points.map { it.first }.toIntArray(), points.map { it.second }.toIntArray(),
+            points.map { it.third }.toIntArray(), points.size, 3, context).first().word.word
+
+    @Test fun previousWordsDecideBetweenSimilarWords() {
+        val words = listOf(GlideWord("hat", 150), GlideWord("Hat", 140))
+        val swipe = swipe("hat", Random(1), 0f).let { (x, y) -> x.indices.map { Triple(x[it], y[it], it * 10) } }
+        assertEquals("hat", best(words, swipe))
+        assertEquals("Hat", best(words, swipe) { if (it == "Hat") 200 else -1 })
+    }
+
+    @Test fun slowingDownOnAKeyMeansItsLetter() {
+        val words = listOf(GlideWord("wz", 150), GlideWord("wuz", 140)) // u is one key beyond z
+        // along the top row from w over z to u and back to z, compared with and without a stop on r
+        val row = listOf(GlideWord("wz", 150), GlideWord("wrz", 145))
+        fun swipe(stop: Int) = (150..550 step 20).runningFold(Triple(150, 75, 0)) { last, x ->
+            Triple(x, 75, last.third + if (kotlin.math.abs(x - 350) < 30) stop else 10)
+        }
+        assertEquals("wz", best(row, swipe(10)))
+        assertEquals("wrz", best(row, swipe(100)))
+        assertEquals("wuz", best(words, listOf(150, 250, 350, 450, 550, 650, 600, 550).mapIndexed { i, x -> Triple(x, 75, i * 30) }))
     }
 
     @Test fun germanAccuracy() = accuracy("src/main/assets/dicts/main_de.dict")
@@ -63,7 +86,7 @@ class GlideDecoderTest {
             val word = typable[random.nextInt(typable.size)].word
             val (x, y) = swipe(word, random, 0.22f)
             val start = System.nanoTime()
-            val result = decoder.decode(x, y, x.size, 3).map { it.word.word.lowercase() }
+            val result = decoder.decode(x, y, IntArray(x.size), x.size, 3).map { it.word.word.lowercase() }
             nanos += System.nanoTime() - start
             if (result.firstOrNull() == word.lowercase()) top1++
             if (word.lowercase() in result) top3++

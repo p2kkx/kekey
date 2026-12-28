@@ -171,6 +171,18 @@ abstract public class ExpandableBinaryDictionary extends Dictionary {
     }
 
     @Override
+    public int getFrequencyInContext(final NgramContext ngramContext, final String word) {
+        if (mLock.readLock().tryLock()) {
+            try {
+                return mBinaryDictionary == null ? NOT_A_PROBABILITY : mBinaryDictionary.getFrequencyInContext(ngramContext, word);
+            } finally {
+                mLock.readLock().unlock();
+            }
+        }
+        return NOT_A_PROBABILITY;
+    }
+
+    @Override
     public int getFrequency(final String word) {
         if (mLock.readLock().tryLock()) {
             try {
